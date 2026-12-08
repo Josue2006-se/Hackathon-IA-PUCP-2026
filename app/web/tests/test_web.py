@@ -38,7 +38,8 @@ def test_textos():
         "delta_t": [1, 4, 4, 4, 9, 5],
     })
     v = textos.mejores_ventanas(serie)
-    assert textos.frase_ventana(v[0], pd.Timestamp("2026-12-09").date()) == "Hoy 6–9 a. m.: buena hora para fumigar"
+    assert textos.frase_ventana(v[0], pd.Timestamp("2026-12-09").date()) == "Hoy, 6–9 a. m."
+    assert textos.detalle_ventana(v[0]) == "Buena hora · 3 horas seguidas"
 
 
 def test_sintetico_y_npz_coinciden(tmp_path):
@@ -67,5 +68,8 @@ def test_app_arranca():
     at = AppTest.from_file(str(WEB / "streamlit_app.py"), default_timeout=60).run()
     assert not at.exception, at.exception
     at.selectbox[0].select("Caraz").run()
-    at.select_slider[0].set_value(30).run()
+    at.segmented_control[0].set_value(at.segmented_control[0].options[1]).run()
     assert not at.exception, at.exception
+    at.pills[0].set_value(at.pills[0].options[-1]).run()
+    assert not at.exception, at.exception
+    assert at.pills[0].options[-1] == "5 p. m."   # las horas van de 6 a. m. a 5 p. m.

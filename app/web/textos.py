@@ -73,7 +73,19 @@ def mejores_ventanas(serie: pd.DataFrame, n: int = 3) -> list[dict]:
 
 
 def frase_ventana(v: dict, hoy: date) -> str:
-    dia = texto_dia(v["inicio"].date(), hoy)
-    rango = texto_rango(v["inicio"].hour, v["fin"].hour)
-    accion = "buena hora para fumigar" if v["estado"] == reglas.VERDE else "se puede, con cuidado"
-    return f"{dia} {rango}: {accion}"
+    """'Hoy, 6–9 a. m.' / 'Viernes 11, 7 a. m.–12 p. m.'"""
+    return f"{texto_dia(v['inicio'].date(), hoy)}, {texto_rango(v['inicio'].hour, v['fin'].hour)}"
+
+
+def detalle_ventana(v: dict) -> str:
+    accion = "Buena hora" if v["estado"] == reglas.VERDE else "Se puede, con cuidado"
+    return f"{accion} · {v['horas']} {'hora' if v['horas'] == 1 else 'horas seguidas'}"
+
+
+def texto_generado(generado_utc: str) -> str:
+    """'2026-12-08 19:33 UTC' -> 'Martes 8 dic, 2 p. m.' en hora de Perú; si no se entiende, lo deja igual."""
+    try:
+        t = pd.Timestamp(str(generado_utc).replace("UTC", "").strip()) - pd.Timedelta(hours=5)
+    except (ValueError, TypeError):
+        return str(generado_utc)
+    return texto_fecha(t)
