@@ -1,75 +1,65 @@
-# Contrato de datos · Backend (rol B) → Web (rol C)
+# Qué necesita la web del backend
 
-La web **solo lee un pronóstico ya calculado**. No llama al modelo ni a Open-Meteo.
-Hay dos formas válidas de entregárselo; la web acepta cualquiera de las dos.
+La web no corre el modelo: solo lee un pronóstico ya calculado. Acepta dos formatos.
 
-## Opción 1 (recomendada): `forecast.npz`
-
-Es el contrato B → C ya acordado en `ROLES_B_C_D_instrucciones.txt`.
+## 1. `forecast.npz` (el acordado)
 
 | Clave | Forma | Contenido |
 |---|---|---|
-| `times` | `(H,)` texto `U10` | `'YYYYMMDDHH'` en **UTC**, próximas 72 h |
-| `Y` | `(H, 70, 35, 4)` float32 | Salida de `predict(W, times)`: `RH` %, `T` **K**, `U` m/s, `V` m/s. **Fila 0 = sur**, columna 0 = oeste |
-| `gfs` | `(H, 70, 35, 4)` float32 | El GFS de Open-Meteo interpolado a la misma grilla, mismas unidades y orientación (para "GFS vs. Wayra") |
-| `generated_at` | escalar texto | Cuándo se generó, por ejemplo `'2026-12-08 12:00 UTC'` |
+| `times` | `(H,)`, texto `U10` | `YYYYMMDDHH` en UTC, las próximas 72 horas |
+| `Y` | `(H, 70, 35, 4)`, float32 | Salida de `predict(W, times)`: RH en %, T en kelvin, U y V en m/s. Fila 0 al sur, columna 0 al oeste |
+| `gfs` | `(H, 70, 35, 4)`, float32 | El GFS de Open-Meteo interpolado a la misma grilla, con las mismas unidades y orientación |
+| `generated_at` | texto | Cuándo se generó, por ejemplo `2026-12-08 12:00 UTC` |
 
-Guardar así (importante: `times` como texto, no como objeto, porque la web lee con `allow_pickle=False`):
+`times` tiene que ir como texto y no como objeto, porque la web abre el archivo con
+`allow_pickle=False`:
 
 ```python
 np.savez_compressed("app/forecast.npz",
                     times=np.array(times, dtype="U10"),
-                    Y=Y.astype(np.float32), gfs=gfs.astype(np.float32),
+                    Y=Y.astype(np.float32),
+                    gfs=gfs.astype(np.float32),
                     generated_at=np.array("2026-12-08 12:00 UTC"))
 ```
 
-**Dónde ponerlo.** La web busca, en este orden:
-1. la ruta de la variable de entorno `WAYRA_FORECAST`;
-2. `app/forecast.npz`;
-3. `data/forecast.npz`.
+La web lo busca en este orden: la variable de entorno `WAYRA_FORECAST`, `app/forecast.npz` y
+`data/forecast.npz`. Si no encuentra ninguno, muestra datos de ejemplo con un aviso. La grilla y el
+relieve salen de `data/static.npz` (o de `WAYRA_STATIC`).
 
-Si no encuentra ninguno, muestra **datos sintéticos de ejemplo** con un aviso amarillo.
-La grilla y el relieve se leen de `data/static.npz` (de Kaggle) o de `WAYRA_STATIC`.
+## 2. Tabla larga en CSV o Parquet
 
-## Opción 2: tabla larga (CSV o Parquet)
+Una fila por modelo, hora y celda. Se carga con `datos.desde_tabla("archivo.csv")`.
 
-Una fila por **modelo × hora × celda**. Se carga con `datos.desde_tabla("ruta.csv")`.
+| Columna | Descripción |
+|---|---|
+| `modelo` | `wayra` o `gfs` |
+| `hora_utc` | Fecha y hora en UTC |
+| `fila`, `col` | Celda de la grilla de 70 × 35 (fila 0 al sur) |
+| `temperatura_c` | Temperatura a 2 m, en °C |
+| `humedad_pct` | Humedad relativa, en % |
+| `viento_kmh` | Velocidad del viento a 10 m, en km/h (`sqrt(U² + V²) × 3.6`) |
+| `hora_local`, `lat`, `lon`, `altitud_m`, `delta_t`, `semaforo` | Opcionales; la web los calcula si faltan |
 
-| Columna | Tipo | Descripción |
-|---|---|---|
-| `modelo` | texto | `"wayra"` (salida del modelo) o `"gfs"` (GFS interpolado) |
-| `hora_utc` | fecha-hora | Hora en UTC |
-| `hora_local` | fecha-hora | Hora de Perú (UTC − 5). Opcional al entregar; la web la calcula |
-| `fila`, `col` | entero | Celda de la grilla 70 × 35 (fila 0 = sur) |
-| `lat`, `lon` | float | Centro de la celda. Opcional |
-| `altitud_m` | float | Del DEM. Opcional |
-| `temperatura_c` | float | Temperatura a 2 m, °C |
-| `humedad_pct` | float | Humedad relativa, % |
-| `viento_kmh` | float | Velocidad del viento a 10 m, km/h (`sqrt(U²+V²) × 3.6`) |
-| `delta_t` | float | Opcional: si no viene, la web lo calcula |
-| `semaforo` | texto | Opcional: `verde` / `amarillo` / `rojo` / `noche`. Si no viene, la web lo calcula |
+`Pronostico.tabla("wayra")` devuelve una tabla con este mismo formato, por si el bot la necesita.
 
-`Pronostico.tabla("wayra")` devuelve exactamente esta tabla (útil para el bot o para exportar).
+## Lo que calcula la web
 
-## Qué calcula la web (en `reglas.py`)
+Está en `reglas.py`:
 
-- **Delta T** = T − Tw, con Tw por la fórmula de Stull (2011). **Criterio principal.**
-  - 🟢 2 a 8 °C · 🟡 < 2 o 8 a 10 °C · 🔴 > 10 °C
-- **Viento a la boquilla** = viento a 10 m × 0.7. **Criterio secundario**: si pasa de 15 km/h,
-  la hora baja un nivel (verde → amarillo, amarillo → rojo). Calma (< 3 km/h) solo se avisa.
-- Solo horas de luz (6 a. m. a 6 p. m.); el resto sale como `noche`.
-- Umbrales en el diccionario `UMBRALES`; `reglas.cargar_umbrales("config.yaml")` los lee de un YAML
-  con las mismas claves si el backend prefiere un `config.yaml`.
+- Delta T = T − Tw, con Tw según Stull (2011). Verde de 2 a 8 °C, amarillo por debajo de 2 o de
+  8 a 10, rojo por encima de 10. Fuente: GRDC, *Spray Application Manual*, módulo 10.3.
+- Viento en la boquilla = viento a 10 m × 0.7. Si pasa de 15 km/h la hora baja un nivel. Por debajo
+  de 3 km/h solo se avisa del riesgo de inversión.
+- Solo horas de 6 a. m. a 6 p. m.; las demás salen como `noche`.
 
-Fuente de los rangos de Delta T (a confirmar por el rol D): GRDC, *Spray Application Manual*,
-módulo 10.3 "Temperature and humidity".
+Los umbrales están en el diccionario `UMBRALES`. Si el backend tiene un `config.yaml` con las mismas
+claves, `reglas.cargar_umbrales("config.yaml")` lo lee.
 
-## Cómo probar el contrato sin el modelo
+## Para probar sin el modelo
 
 ```bash
-python app/web/generar_forecast_ejemplo.py --salida app/forecast.npz   # npz de ejemplo con el formato
-streamlit run app/web/streamlit_app.py                                 # la web lo lee solo
+python app/web/generar_forecast_ejemplo.py --salida app/forecast.npz
+streamlit run app/web/streamlit_app.py
 ```
 
-Cuando exista el real, basta con reemplazar `app/forecast.npz`. **Ojo:** el de ejemplo no es el modelo;
-bórrenlo antes de grabar la demo.
+Ese archivo tiene datos inventados. Hay que borrarlo antes de grabar la demo.

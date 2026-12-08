@@ -1,4 +1,4 @@
-"""Pruebas de la web de Wayra:  python -m pytest app/web/tests -q"""
+"""Pruebas de la web. Se corren con: python -m pytest app/web/tests -q"""
 import sys
 from pathlib import Path
 
@@ -67,5 +67,5 @@ def test_app_arranca():
     at = AppTest.from_file(str(WEB / "streamlit_app.py"), default_timeout=60).run()
     assert not at.exception, at.exception
     at.selectbox[0].select("Caraz").run()
-    at.slider[0].set_value(30).run()
+    at.select_slider[0].set_value(30).run()
     assert not at.exception, at.exception

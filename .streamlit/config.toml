@@ -1,0 +1,30 @@
+# Configuración de Streamlit para la web de Wayra (app/web).
+# Se lee al correr `streamlit run app/web/streamlit_app.py` desde la raíz del repositorio.
+
+[server]
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#8a5a35"
+backgroundColor = "#f6f1e7"
+secondaryBackgroundColor = "#efe7d8"
+textColor = "#2a2119"
+font = "Work Sans, sans-serif"
+headingFont = "Fraunces, serif"
+
+[[theme.fontFaces]]
+family = "Work Sans"
+url = "app/static/fonts/WorkSans.woff2"
+weight = "400 700"
+
+[[theme.fontFaces]]
+family = "Fraunces"
+url = "app/static/fonts/Fraunces.woff2"
+weight = "400 800"

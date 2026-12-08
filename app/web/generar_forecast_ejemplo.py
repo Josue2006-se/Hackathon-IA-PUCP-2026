@@ -1,8 +1,6 @@
 """
-Escribe un forecast.npz de EJEMPLO con el formato del contrato B -> C.
-
-Sirve para probar la web leyendo un archivo, igual que cuando el backend
-(rol B) genere el real. No usa el modelo: son datos sintéticos.
+Escribe un forecast.npz con datos de ejemplo y el mismo formato que dejará el backend.
+Sirve para probar la web leyendo un archivo. No usa el modelo.
 
     python app/web/generar_forecast_ejemplo.py --salida app/forecast.npz
 """
@@ -19,4 +17,4 @@ if __name__ == "__main__":
     ap.add_argument("--horas", type=int, default=72)
     a = ap.parse_args()
     datos.guardar_forecast_npz(datos.sintetico(horas=a.horas), a.salida)
-    print("Guardado", a.salida)
+    print("Guardado en", a.salida)

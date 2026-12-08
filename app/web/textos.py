@@ -1,4 +1,4 @@
-"""Wayra · Frases para el agricultor: ventanas de horas y fechas en español."""
+"""Fechas, horas y frases que ve el agricultor."""
 from __future__ import annotations
 
 from datetime import date
@@ -44,8 +44,7 @@ def texto_fecha(ts: pd.Timestamp) -> str:
 
 
 def ventanas(serie: pd.DataFrame, estado: str = reglas.VERDE) -> list[dict]:
-    """Bloques de horas seguidas con el mismo estado, dentro del mismo día.
-    `serie` es la salida de Pronostico.serie(). Devuelve dicts ordenados por fecha."""
+    """Tramos de horas seguidas con el mismo estado, sin pasar de un día a otro."""
     out, actual = [], None
     for i, fila in serie.reset_index(drop=True).iterrows():
         t = fila.hora_local
@@ -65,7 +64,7 @@ def ventanas(serie: pd.DataFrame, estado: str = reglas.VERDE) -> list[dict]:
 
 
 def mejores_ventanas(serie: pd.DataFrame, n: int = 3) -> list[dict]:
-    """Las n mejores ventanas: primero verdes (más largas primero); si no hay, amarillas."""
+    """Las n mejores: los tramos verdes más largos; si no hay verdes, los amarillos."""
     v = ventanas(serie, reglas.VERDE)
     if not v:
         v = ventanas(serie, reglas.AMARILLO)
@@ -74,8 +73,7 @@ def mejores_ventanas(serie: pd.DataFrame, n: int = 3) -> list[dict]:
 
 
 def frase_ventana(v: dict, hoy: date) -> str:
-    """'Hoy 6–9 a. m.: buena hora para fumigar'."""
     dia = texto_dia(v["inicio"].date(), hoy)
     rango = texto_rango(v["inicio"].hour, v["fin"].hour)
-    accion = "buena hora para fumigar" if v["estado"] == reglas.VERDE else "se puede fumigar con precaución"
+    accion = "buena hora para fumigar" if v["estado"] == reglas.VERDE else "se puede, con cuidado"
     return f"{dia} {rango}: {accion}"

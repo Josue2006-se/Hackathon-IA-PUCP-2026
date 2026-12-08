@@ -1,19 +1,16 @@
 """
-Wayra · Capa de datos de la web.
+De dónde saca la web el pronóstico.
 
-La web NUNCA llama al modelo ni a Open-Meteo directamente: solo lee un pronóstico
-ya calculado. Así la demo no depende de que la API responda en ese momento.
+La web no llama al modelo ni a Open-Meteo: lee un pronóstico ya calculado, para
+que la demo no dependa de que la API responda en ese momento. Hay tres fuentes y
+todas devuelven un `Pronostico`:
 
-Hay tres proveedores intercambiables; todos devuelven el mismo objeto `Pronostico`:
+  desde_forecast_npz(ruta)  forecast.npz del backend (contrato B -> C)
+  desde_tabla(df o ruta)    tabla larga en CSV o Parquet (ver CONTRATO_DATOS.md)
+  sintetico()               datos inventados para probar la página; no son una predicción
 
-  1. desde_forecast_npz(ruta)  -> el archivo forecast.npz del rol B (contrato B -> C).
-  2. desde_tabla(df o ruta)     -> una tabla larga (CSV o Parquet) con el contrato de
-                                   CONTRATO_DATOS.md. Útil si el backend prefiere tablas.
-  3. sintetico()                -> datos de EJEMPLO generados aquí, para desarrollar la
-                                   interfaz sin el modelo. NO es una predicción real.
-
-`cargar_auto()` elige solo: usa forecast.npz si existe (variable de entorno
-WAYRA_FORECAST, app/forecast.npz o data/forecast.npz) y si no, el sintético.
+cargar_auto() usa forecast.npz si lo encuentra (WAYRA_FORECAST, app/forecast.npz o
+data/forecast.npz) y si no, los datos de ejemplo.
 """
 from __future__ import annotations
 
@@ -42,9 +39,6 @@ COLUMNAS_CONTRATO = [
 ]
 
 
-# ---------------------------------------------------------------------------
-# Objeto común
-# ---------------------------------------------------------------------------
 @dataclass
 class Campos:
     """Variables en unidades de la web, cada una (H, 70, 35). Fila 0 = SUR."""
@@ -126,9 +120,7 @@ class Pronostico:
         })
 
 
-# ---------------------------------------------------------------------------
-# Relieve y grilla
-# ---------------------------------------------------------------------------
+# --- Relieve y grilla ----------------------------------------------------------
 def cargar_static(ruta: str | None = None):
     """(lats, lons, dem, es_real). Busca data/static.npz (de Kaggle); si no está,
     usa un relieve aproximado del valle para que la demo corra igual."""
@@ -144,11 +136,11 @@ def cargar_static(ruta: str | None = None):
 
 
 def _dem_aproximado(lats, lons):
-    """Relieve de juguete: valle del Santa entre la Cordillera Negra (oeste) y la Blanca (este)."""
+    """Relieve aproximado: el valle del Santa entre la Cordillera Negra y la Blanca."""
     LA, LO = np.meshgrid(lats, lons, indexing="ij")
     eje = -77.60 - 0.12 * (LA + 9.3)                      # el río se va al noroeste
     x = LO - eje
-    fondo = 2300 + 900 * (LA + 10.26) / 1.86 * -1 + 900   # el valle baja hacia el norte
+    fondo = 3200 - 900 * (LA + 10.26) / 1.86              # el valle baja hacia el norte
     blanca = 2600 * np.exp(-((x - 0.22) / 0.10) ** 2)
     negra = 1600 * np.exp(-((x + 0.20) / 0.12) ** 2)
     rampa = 1800 * np.clip(np.abs(x) / 0.25, 0, 1)
@@ -167,9 +159,7 @@ def _suavizar(a, k):
     return out / (k * k)
 
 
-# ---------------------------------------------------------------------------
-# Proveedor 1: forecast.npz del rol B
-# ---------------------------------------------------------------------------
+# --- forecast.npz del backend ---------------------------------------------------
 def _campos_desde_Y(Y) -> Campos:
     """Y (H, 70, 35, 4) = RH %, T K, U m/s, V m/s  ->  Campos en °C y km/h."""
     Y = np.asarray(Y, dtype=float)
@@ -195,9 +185,7 @@ def desde_forecast_npz(ruta, static_ruta: str | None = None) -> Pronostico:
                       es_ejemplo=False, dem_es_real=real)
 
 
-# ---------------------------------------------------------------------------
-# Proveedor 2: tabla larga (CSV / Parquet / DataFrame)
-# ---------------------------------------------------------------------------
+# --- Tabla larga (CSV, Parquet o DataFrame) -------------------------------------
 def desde_tabla(df_o_ruta, static_ruta: str | None = None, generated_at: str = "") -> Pronostico:
     if isinstance(df_o_ruta, (str, Path)):
         r = str(df_o_ruta)
@@ -224,11 +212,9 @@ def desde_tabla(df_o_ruta, static_ruta: str | None = None, generated_at: str = "
                       es_ejemplo=False, dem_es_real=real)
 
 
-# ---------------------------------------------------------------------------
-# Proveedor 3: datos sintéticos de EJEMPLO
-# ---------------------------------------------------------------------------
+# --- Datos de ejemplo --------------------------------------------------------------
 def _clima_sintetico(dem, horas_locales, dia_idx, rng):
-    """Ciclo diario plausible para diciembre (época de lluvias) en el Callejón de Huaylas."""
+    """Un ciclo diario creíble para diciembre, temporada de lluvias."""
     z = dem / 1000.0
     expo = np.clip((dem - _suavizar(dem, 9)) / 700.0, -1, 1)           # >0 lomas expuestas, <0 quebradas
     h = horas_locales[:, None, None].astype(float)
@@ -257,7 +243,7 @@ def sintetico(horas: int = 72, inicio_utc: datetime | None = None, semilla: int 
 
     rng = np.random.default_rng(semilla)
     T, RH, V = _clima_sintetico(dem, loc.hour.values, dia, rng)
-    # El "GFS" ve un relieve suavizado (celda de ~27 km = 9 celdas de 3 km)
+    # El "GFS" de ejemplo ve el relieve suavizado: una celda de 27 km son 9 de 3 km
     rng = np.random.default_rng(semilla)
     Tg, RHg, Vg = _clima_sintetico(_suavizar(dem, 9), loc.hour.values, dia, rng)
     Vg = _suavizar(Vg, 9)
@@ -267,17 +253,15 @@ def sintetico(horas: int = 72, inicio_utc: datetime | None = None, semilla: int 
 
 
 def guardar_forecast_npz(p: Pronostico, ruta) -> None:
-    """Escribe un Pronostico con el formato del contrato B -> C (útil para pruebas)."""
+    """Guarda un Pronostico con el formato del contrato B -> C."""
     def a_Y(c: Campos):
-        # Se reparte el viento todo en U (la web solo usa la velocidad)
+        # Todo el viento va a U: la web solo usa la velocidad
         return np.stack([c.RH, c.T_C + 273.15, c.viento_kmh / 3.6, np.zeros_like(c.T_C)], -1).astype(np.float32)
     np.savez_compressed(ruta, times=np.array(list(p.times_utc.strftime("%Y%m%d%H")), dtype="U10"),
                         Y=a_Y(p.wayra), gfs=a_Y(p.gfs), generated_at=np.array(str(p.generated_at)))
 
 
-# ---------------------------------------------------------------------------
-# Selección automática
-# ---------------------------------------------------------------------------
+# --- Elección automática -----------------------------------------------------------
 def ruta_forecast() -> Path | None:
     for c in (os.environ.get("WAYRA_FORECAST"), RAIZ / "app" / "forecast.npz", RAIZ / "data" / "forecast.npz"):
         if c and Path(c).exists():
