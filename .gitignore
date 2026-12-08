@@ -2,6 +2,7 @@
 data/*
 !data/README.md
 *.npz
+!models/wayra_model/*.npz
 *.csv
 
 # Caché del GFS y salidas del producto
