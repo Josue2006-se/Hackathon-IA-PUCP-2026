@@ -43,11 +43,12 @@ LONS = np.round(np.arange(-79.0, -76.0 + 1e-9, 0.25), 2)    # 13, columna 0 = oe
 assert len(LATS) == 17 and len(LONS) == 13
 
 
-def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_date=None, retries=5):
+def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_date=None, retries=5,
+                 hourly=HOURLY):
     params = {
         "latitude": ",".join(str(a) for a in lats),
         "longitude": ",".join(str(b) for b in lons),
-        "hourly": HOURLY,
+        "hourly": hourly,
         "models": "gfs_global",
         "wind_speed_unit": "ms",
         "timezone": "GMT",
@@ -71,7 +72,7 @@ def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_da
 
 
 def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=None,
-                     chunk=50, cache_path=None, cache_max_age_h=1.0):
+                     chunk=50, cache_path=None, cache_max_age_h=1.0, with_precip=False):
     """
     Devuelve (X, times):
       X     : np.ndarray float32 (H, 17, 13, 4) con RH (%), T (K), U, V (m/s)
@@ -82,7 +83,12 @@ def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=
     start_date, end_date : 'YYYY-MM-DD'. Si se dan, descarga esas fechas PASADAS en vez del
                      pronóstico actual (p. ej. para comparar en tu producto). Solo para el producto.
     cache_path     : si se da (p. ej. 'gfs_cache.npz'), reusa la descarga si tiene menos de cache_max_age_h horas.
+    with_precip    : si es True devuelve (X, times, P), con P (H, 17, 13) = precipitación (mm) de la hora
+                     ANTERIOR a cada tiempo. No usa caché.
     """
+    if with_precip:
+        cache_path = None
+    hourly = HOURLY + (",precipitation" if with_precip else "")
     if cache_path and not start_date and os.path.exists(cache_path):
         age_h = (time.time() - os.path.getmtime(cache_path)) / 3600
         if age_h < cache_max_age_h:
@@ -91,16 +97,18 @@ def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=
 
     LA, LO = np.meshgrid(LATS, LONS, indexing="ij")
     pts = list(zip(LA.ravel().tolist(), LO.ravel().tolist()))
-    series, times = {}, None
+    series, lluvia, times = {}, {}, None
     for i in range(0, len(pts), chunk):
         sub = pts[i:i + chunk]
         js = _fetch_chunk([a for a, _ in sub], [b for _, b in sub], past_hours, forecast_hours,
-                          start_date, end_date)
+                          start_date, end_date, hourly=hourly)
         if start_date and i + chunk < len(pts):
             time.sleep(5)   # rangos largos pesan más en el límite de la API
         for (a, b), j in zip(sub, js):
             h = j["hourly"]
             times = h["time"]
+            if with_precip:
+                lluvia[(a, b)] = np.array(h["precipitation"], dtype=float)
             ws = np.array(h["wind_speed_10m"], dtype=float)
             wd = np.deg2rad(np.array(h["wind_direction_10m"], dtype=float))
             series[(a, b)] = np.stack([
@@ -117,6 +125,11 @@ def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=
     # Horas incompletas (pasa a veces en el último tramo del pronóstico): se descartan
     ok = ~np.isnan(X).any(axis=(1, 2, 3))
     X, t = X[ok], t[ok]
+
+    if with_precip:
+        P = np.stack([np.stack([lluvia[(LATS[r], LONS[c])] for c in range(13)], axis=1)
+                      for r in range(17)], axis=1).astype(np.float32)   # (H, 17, 13); puede traer NaN
+        return X, t, P[ok]
 
     if cache_path and not start_date:
         np.savez_compressed(cache_path, X=X, times=t)

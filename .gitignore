@@ -3,6 +3,8 @@ data/*
 !data/README.md
 *.npz
 *.csv
+# excepción: el producto necesita los escaladores del modelo
+!models/scalers.npz
 
 # Caché del GFS y salidas del producto
 gfs_cache.npz
@@ -18,3 +20,6 @@ venv/
 # Claves y entorno
 .env
 kaggle.json
+
+# Editor (rutas de cada PC)
+.vscode/

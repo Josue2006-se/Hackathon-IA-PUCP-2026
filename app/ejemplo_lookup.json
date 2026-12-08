@@ -1,0 +1,88 @@
+{
+ "celda": [
+  36,
+  14
+ ],
+ "altitud_m": 2870.896728515625,
+ "modelo": "prueba",
+ "horas": [
+  {
+   "hora_local": "2026-12-08T03:00",
+   "estado": "rojo",
+   "motivos": [
+    "fuera de horario",
+    "viento 2.5 km/h"
+   ],
+   "viento_kmh": 2.5,
+   "T_C": 12.2,
+   "RH": 85.5,
+   "gfs_T_C": 5.5
+  },
+  {
+   "hora_local": "2026-12-08T04:00",
+   "estado": "rojo",
+   "motivos": [
+    "fuera de horario",
+    "viento 1.9 km/h"
+   ],
+   "viento_kmh": 1.9,
+   "T_C": 12.0,
+   "RH": 85.8,
+   "gfs_T_C": 5.3
+  },
+  {
+   "hora_local": "2026-12-08T05:00",
+   "estado": "rojo",
+   "motivos": [
+    "fuera de horario",
+    "viento 2.6 km/h"
+   ],
+   "viento_kmh": 2.6,
+   "T_C": 11.6,
+   "RH": 86.3,
+   "gfs_T_C": 4.9
+  },
+  {
+   "hora_local": "2026-12-08T06:00",
+   "estado": "rojo",
+   "motivos": [
+    "viento 2.8 km/h"
+   ],
+   "viento_kmh": 2.8,
+   "T_C": 11.7,
+   "RH": 85.9,
+   "gfs_T_C": 5.0
+  },
+  {
+   "hora_local": "2026-12-08T07:00",
+   "estado": "rojo",
+   "motivos": [
+    "viento 3 km/h",
+    "lluvia 0.2 mm"
+   ],
+   "viento_kmh": 3.0,
+   "T_C": 13.1,
+   "RH": 78.3,
+   "gfs_T_C": 6.4
+  },
+  {
+   "hora_local": "2026-12-08T08:00",
+   "estado": "ambar",
+   "motivos": [
+    "viento 3.6 km/h",
+    "lluvia 0.5 mm"
+   ],
+   "viento_kmh": 3.6,
+   "T_C": 14.5,
+   "RH": 71.1,
+   "gfs_T_C": 7.8
+  }
+ ],
+ "mejores": [
+  {
+   "inicio": "2026-12-08T08:00",
+   "fin": "2026-12-08T09:00",
+   "estado": "ambar"
+  }
+ ]
+}
