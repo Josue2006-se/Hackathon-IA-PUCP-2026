@@ -17,4 +17,5 @@ venv/
 
 # Claves y entorno
 .env
+app/bot/suscriptores.json
 kaggle.json

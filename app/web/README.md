@@ -82,4 +82,4 @@ están en `reglas.py` y en `CONTRATO_DATOS.md`.
 - Cargar el `forecast.npz` real del backend con el modelo de Kaggle.
 - Revisar los umbrales con una guía local (SENASA o INIA) si la encontramos.
 - Sumar la lluvia de Open-Meteo como filtro.
-- Bot de Telegram.
+- Bot de Telegram: listo en `app/bot/`, falta probarlo con el token real.
