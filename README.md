@@ -24,7 +24,7 @@ Pruebas: `python -m unittest discover -s tests`
 
 ## Modelo
 
-El mismo de la submission de Kaggle (`train/residuo-gfs-w64.ipynb`): una CNN que corrige el GFS interpolado
+El mismo de la submission de Kaggle (`train/submission_notebook.ipynb`): una CNN que corrige el GFS interpolado
 a 3 km usando el relieve, con ventana de 3 horas (t-2, t-1, t) y promedio de 3 semillas.
 
 `models/` debe tener `model_s10.pt`, `model_s11.pt`, `model_s12.pt` y `scalers.npz`.
