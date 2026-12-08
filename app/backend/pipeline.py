@@ -1,17 +1,18 @@
 """
-Wayra · GFS (Open-Meteo) -> predict -> data/forecast.npz
+Wayra · GFS (Open-Meteo) -> models/predict.py -> app/forecast.npz
 
-    python app/pipeline.py          # una vez
-    python app/pipeline.py --loop   # repite cada 6 h
+    python app/backend/pipeline.py          # una vez
+    python app/backend/pipeline.py --loop   # repite cada 6 h
 
-forecast.npz:
-    times (H,) 'YYYYMMDDHH' UTC, desde la hora actual (hasta 72)
+forecast.npz (contrato de app/web/CONTRATO_DATOS.md, más precip y modelo):
+    times (H,) texto U10 'YYYYMMDDHH' UTC, desde la hora actual (hasta 72)
     Y     (H,70,35,4) salida del modelo: RH %, T K, U m/s, V m/s. Fila 0 = SUR
     gfs   (H,70,35,4) GFS de la misma hora interpolado a 3 km
     precip(H,70,35)   mm acumulados en las 4 h siguientes
-    modelo 'real' | 'prueba'      generated_at 'YYYY-MM-DDTHH:MM:SSZ'
+    modelo 'real' | 'prueba'      generated_at 'YYYY-MM-DD HH:MM UTC'
 """
 import argparse
+import importlib.util
 import os
 import sys
 import time
@@ -23,13 +24,15 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-import model
-from gfs_forecast import LATS, LONS, get_gfs_forecast
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'app'))
 
-ROOT = Path(__file__).resolve().parents[1]
+from gfs_forecast import LATS, LONS, get_gfs_forecast  # noqa: E402
+
 STATIC = ROOT / 'data' / 'static.npz'
 MODELS = ROOT / 'models'
-FORECAST = ROOT / 'data' / 'forecast.npz'
+FORECAST = ROOT / 'app' / 'forecast.npz'
+SEEDS = (10, 11, 12)
 
 HORAS = 72          # horas que se publican
 HORAS_LLUVIA = 4    # se suman t+1 .. t+4
@@ -49,9 +52,26 @@ def cargar_static(path=STATIC):
     return st
 
 
+def cargar_predict():
+    """predict(W, times) de models/predict.py."""
+    spec = importlib.util.spec_from_file_location('wayra_predict', MODELS / 'predict.py')
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.predict
+
+
+def grilla(st):
+    """Coordenadas WRF normalizadas dentro de la grilla GFS (igual que en el entrenamiento)."""
+    glat, glon = st['gfs_lats'], st['gfs_lons']
+    LAT, LON = np.meshgrid(st['wrf_lats'], st['wrf_lons'], indexing='ij')
+    gy = (LAT - glat[0]) / (glat[-1] - glat[0]) * 2 - 1
+    gx = (LON - glon[0]) / (glon[-1] - glon[0]) * 2 - 1
+    return torch.tensor(np.stack([gx, gy], -1)[None], dtype=torch.float32)
+
+
 def interpolar(campo, st):
     """(N,17,13,C) en grilla GFS -> (N,70,35,C) en grilla WRF, igual que en el entrenamiento."""
-    grid, _ = model._geometry(st)
+    grid = grilla(st)
     x = torch.tensor(np.asarray(campo, np.float32)).permute(0, 3, 1, 2)
     o = F.grid_sample(x, grid.expand(len(x), -1, -1, -1), align_corners=True)
     return o.permute(0, 2, 3, 1).numpy()
@@ -80,7 +100,7 @@ def predict_prueba(W, times, st):
 
 
 def archivos_modelo(models_dir=MODELS):
-    return [Path(models_dir) / f'model_s{s}.pt' for s in model.SEEDS] + [Path(models_dir) / 'scalers.npz']
+    return [Path(models_dir) / f'model_s{s}.pt' for s in SEEDS] + [Path(models_dir) / 'scalers.npz']
 
 
 def elegir_modelo(models_dir=MODELS):
@@ -154,7 +174,11 @@ def correr(salida=FORECAST, static_path=STATIC, models_dir=MODELS, descargar=Non
     W = ventanas(X, times, objetivo)
 
     if modelo == 'real':
-        Y = model.predict(W, objetivo, models_dir=models_dir, static_path=static_path)
+        # a predict solo se le pasan rutas si no son las de siempre (pruebas)
+        rutas = {}
+        if Path(models_dir) != MODELS or Path(static_path) != STATIC:
+            rutas = dict(models_dir=models_dir, static_path=static_path)
+        Y = cargar_predict()(W, np.array(objetivo), **rutas)
     else:
         print('AVISO: no hay pesos en models/. Se usa el MODELO DE PRUEBA.', file=sys.stderr)
         Y = predict_prueba(W, objetivo, st)
@@ -163,17 +187,17 @@ def correr(salida=FORECAST, static_path=STATIC, models_dir=MODELS, descargar=Non
     Y[..., 0] = np.clip(Y[..., 0], 0, 100)
 
     guardar(salida,
-            times=np.array(objetivo),
+            times=np.array(objetivo, dtype='U10'),
             Y=Y.astype(np.float32),
             gfs=interpolar(W[:, 2], st),
             precip=np.clip(interpolar(lluvia[..., None], st)[..., 0], 0, None),
             modelo=np.array(modelo),
-            generated_at=np.array(datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')))
+            generated_at=np.array(datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')))
     print(f'{salida}: {len(objetivo)} h ({objetivo[0]} a {objetivo[-1]} UTC), modelo {modelo}')
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Genera data/forecast.npz')
+    ap = argparse.ArgumentParser(description='Genera app/forecast.npz')
     ap.add_argument('--loop', action='store_true', help='repetir cada 6 h')
     a = ap.parse_args()
     while True:

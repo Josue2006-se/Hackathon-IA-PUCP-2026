@@ -3,8 +3,9 @@ data/*
 !data/README.md
 *.npz
 *.csv
-# excepción: el producto necesita los escaladores del modelo
+# excepciones: escaladores del modelo y pronóstico que lee la web
 !models/scalers.npz
+!app/forecast.npz
 
 # Caché del GFS y salidas del producto
 gfs_cache.npz

@@ -8,8 +8,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'app'))
-import backend
-import pipeline
+from backend import consulta, pipeline
 
 AHORA = datetime(2026, 12, 8, 11, tzinfo=timezone.utc)      # 06:00 en Perú
 STATIC = ROOT / 'data' / 'static.npz'
@@ -37,32 +36,33 @@ class PuntaAPunta(unittest.TestCase):
 
     def test_contrato_forecast(self):
         self.correr(precip_mm=0.2)
-        with np.load(self.fc) as f:
+        with np.load(self.fc, allow_pickle=False) as f:
             self.assertEqual(f['Y'].shape, (72, 70, 35, 4))
             self.assertEqual(f['gfs'].shape, (72, 70, 35, 4))
             self.assertEqual(f['precip'].shape, (72, 70, 35))
             self.assertEqual(str(f['modelo']), 'prueba')
             self.assertEqual(str(f['times'][0]), '2026120811')
+            self.assertEqual(f['times'].dtype, np.dtype('<U10'))
             np.testing.assert_allclose(f['precip'], 0.8, rtol=1e-5)       # 4 h x 0.2 mm
 
     def test_lookup(self):
         self.correr()
-        r = backend.lookup(-9.28, -77.60, forecast_path=self.fc, ahora=AHORA)
+        r = consulta.lookup(-9.28, -77.60, forecast_path=self.fc, ahora=AHORA)
         self.assertEqual(set(r), {'celda', 'altitud_m', 'modelo', 'horas', 'mejores'})
         self.assertEqual(r['horas'][0]['hora_local'], '2026-12-08T06:00')
         self.assertEqual(set(r['horas'][0]),
                          {'hora_local', 'estado', 'motivos', 'viento_kmh', 'T_C', 'RH', 'gfs_T_C'})
-        despues = backend.lookup(-9.28, -77.60, forecast_path=self.fc, ahora=AHORA + timedelta(hours=5))
+        despues = consulta.lookup(-9.28, -77.60, forecast_path=self.fc, ahora=AHORA + timedelta(hours=5))
         self.assertEqual(despues['horas'][0]['hora_local'], '2026-12-08T11:00')
 
     def test_errores(self):
-        with self.assertRaises(backend.FueraDeZona):
-            backend.lookup(-12.05, -77.04, forecast_path=self.fc)          # Lima
-        with self.assertRaises(backend.SinPronostico):
-            backend.lookup(-9.28, -77.60, forecast_path=self.fc)
+        with self.assertRaises(consulta.FueraDeZona):
+            consulta.lookup(-12.05, -77.04, forecast_path=self.fc)          # Lima
+        with self.assertRaises(consulta.SinPronostico):
+            consulta.lookup(-9.28, -77.60, forecast_path=self.fc)
         self.correr()
-        with self.assertRaises(backend.SinPronostico):
-            backend.lookup(-9.28, -77.60, forecast_path=self.fc, ahora=AHORA + timedelta(days=10))
+        with self.assertRaises(consulta.SinPronostico):
+            consulta.lookup(-9.28, -77.60, forecast_path=self.fc, ahora=AHORA + timedelta(days=10))
 
     def test_falla_conserva_cache(self):
         self.correr()
@@ -96,10 +96,10 @@ class Ventanas(unittest.TestCase):
             return {'hora_local': f'2026-12-{dia:02d}T{hora:02d}:00', 'estado': estado}
         horas = [h(6, 'ambar'), h(7, 'ambar'), h(8, 'ambar'), h(9, 'verde'), h(10, 'rojo'),
                  h(11, 'verde'), h(12, 'verde'), h(6, 'verde', 9)]
-        m = backend.mejores_ventanas(horas)
+        m = consulta.mejores_ventanas(horas)
         self.assertEqual([(x['estado'], x['inicio'][-5:], x['fin'][-5:]) for x in m],
                          [('verde', '11:00', '13:00'), ('verde', '09:00', '10:00'), ('verde', '06:00', '07:00')])
-        self.assertEqual(backend.mejores_ventanas([h(6, 'rojo')]), [])
+        self.assertEqual(consulta.mejores_ventanas([h(6, 'rojo')]), [])
 
 
 if __name__ == '__main__':

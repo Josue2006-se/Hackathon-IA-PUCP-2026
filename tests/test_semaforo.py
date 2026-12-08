@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
-import semaforo as s
+from backend import semaforo as s
 
 CFG = s.cargar_config()
 V, A, R = s.VERDE, s.AMBAR, s.ROJO

@@ -1,4 +1,5 @@
-"""Modelo real de Wayra. Replica train/residuo-gfs-w64.ipynb (residuo sobre el GFS, ensamble de 3 semillas)."""
+"""Modelo real de Wayra: predict(W, times). Replica train/submission_notebook.ipynb (residuo sobre el GFS,
+ensamble de 3 semillas). Los pesos y scalers.npz están en esta misma carpeta."""
 from pathlib import Path
 import numpy as np
 import torch, torch.nn as nn, torch.nn.functional as F

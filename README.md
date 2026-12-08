@@ -6,7 +6,7 @@ Semáforo hora por hora para que un agricultor del Callejón de Huaylas sepa cu�
 - **Integrantes:** [pendiente]
 
 ```text
-GFS (Open-Meteo) → app/pipeline.py → modelo → data/forecast.npz → app/semaforo.py → lookup(lat, lon) → bot y web
+GFS (Open-Meteo) → app/backend/pipeline.py → models/predict.py → app/forecast.npz → web (app/web) y bot
 ```
 
 ## Instalar y correr
@@ -16,9 +16,12 @@ Requiere Python 3.11 o superior y `data/static.npz`, que se baja de la pestaña 
 
 ```bash
 pip install -r requirements.txt           # 1. instalar (mejor dentro de un entorno virtual)
-python app/pipeline.py                    # 2. bajar el GFS y generar data/forecast.npz (--loop: cada 6 h)
-python app/backend.py -9.53 -77.53        # 3. probar lookup (Huaraz)
+python app/backend/pipeline.py            # 2. bajar el GFS y generar app/forecast.npz (--loop: cada 6 h)
+python app/backend/consulta.py -9.53 -77.53   # 3. probar lookup (Huaraz)
 ```
+
+Web: `pip install -r app/web/requirements.txt` y `streamlit run app/web/streamlit_app.py`.
+Detalle del backend en [app/backend/README.md](app/backend/README.md).
 
 Pruebas: `python -m unittest discover -s tests`
 
@@ -33,34 +36,18 @@ como `modelo = "prueba"`. Si faltan solo algunos o fallan al cargar, el pipeline
 
 ## Reglas del semáforo
 
-Los umbrales están en [app/config.yaml](app/config.yaml). Se evalúan viento en la boquilla (viento a 10 m × 0.7),
-temperatura, humedad y lluvia en las 4 h siguientes. Una condición en rojo hace roja la hora; sin rojos y con algún
-ámbar, es ámbar. Solo se recomiendan inicios entre las 06:00 y las 17:00 (hora de Perú).
-
-## Para el bot y la web
-
-```python
-from backend import lookup, FueraDeZona, SinPronostico    # con app/ en sys.path
-r = lookup(-9.53, -77.53)
-```
-
-Ejemplo de salida: [app/ejemplo_lookup.json](app/ejemplo_lookup.json) (recortado a 6 horas).
-
-- `hora_local`, `inicio` y `fin` son texto `YYYY-MM-DDTHH:MM` en hora de Perú.
-- `mejores` tiene hasta 3 ventanas y puede venir vacía.
-- `FueraDeZona`: el punto está fuera de latitud −10.26 a −8.40, longitud −78.03 a −77.10.
-- `SinPronostico`: no hay `forecast.npz` o ya venció.
-
-`data/forecast.npz`: `times` (UTC), `Y` y `gfs` (H, 70, 35, 4 = RH %, T K, U, V m/s; fila 0 = sur),
-`precip` (H, 70, 35; mm en las 4 h siguientes), `modelo` y `generated_at`.
+La web usa [app/web/reglas.py](app/web/reglas.py) (ver [app/web/README.md](app/web/README.md)) y `lookup` usa
+[app/backend/config.yaml](app/backend/config.yaml). Las diferencias están en el README del backend.
 
 ## Estructura
 
 ```text
-app/     pipeline.py  semaforo.py  backend.py  model.py  config.yaml  gfs_forecast.py
-models/  pesos y escaladores
-data/    static.npz y forecast.npz (no se suben)
-train/   notebooks de entrenamiento
+app/web/      página en Streamlit
+app/backend/  pipeline.py  consulta.py  semaforo.py  config.yaml
+app/          forecast.npz  gfs_forecast.py
+models/       predict.py, pesos y escaladores
+data/         static.npz (no se sube)
+train/        notebooks de entrenamiento
 tests/
 ```
 

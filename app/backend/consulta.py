@@ -1,7 +1,7 @@
 """
-Wayra · lookup(lat, lon) para el bot y la web. Solo lee data/forecast.npz; nunca llama a Open-Meteo.
+Wayra · lookup(lat, lon) para el bot. Solo lee app/forecast.npz; nunca llama a Open-Meteo.
 
-    python app/backend.py -9.28 -77.60
+    python app/backend/consulta.py -9.28 -77.60
 """
 import json
 import sys
@@ -10,11 +10,13 @@ from pathlib import Path
 
 import numpy as np
 
-import semaforo
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'app'))
 
-ROOT = Path(__file__).resolve().parents[1]
+from backend import semaforo  # noqa: E402
+
 STATIC = ROOT / 'data' / 'static.npz'
-FORECAST = ROOT / 'data' / 'forecast.npz'
+FORECAST = ROOT / 'app' / 'forecast.npz'
 
 LAT_ZONA = (-10.26, -8.40)
 LON_ZONA = (-78.03, -77.10)
@@ -27,12 +29,12 @@ class FueraDeZona(ValueError):
 
 
 class SinPronostico(RuntimeError):
-    """No hay forecast.npz o ya venció: hay que correr app/pipeline.py."""
+    """No hay forecast.npz o ya venció: hay que correr app/backend/pipeline.py."""
 
 
 def _leer(path):
     if not Path(path).exists():
-        raise SinPronostico('Todavía no hay pronóstico. Corre: python app/pipeline.py')
+        raise SinPronostico('Todavía no hay pronóstico. Corre: python app/backend/pipeline.py')
     with np.load(path) as d:          # se carga todo y se cierra, para no bloquear al pipeline
         return {k: d[k] for k in d.files}
 
@@ -86,7 +88,7 @@ def lookup(lat: float, lon: float, forecast_path=FORECAST, static_path=STATIC, a
                       'viento_kmh': round(viento, 1), 'T_C': round(T - 273.15, 1), 'RH': round(RH, 1),
                       'gfs_T_C': round(float(f['gfs'][k, i, j, 1]) - 273.15, 1)})
     if not horas:
-        raise SinPronostico('El pronóstico guardado ya venció. Corre: python app/pipeline.py')
+        raise SinPronostico('El pronóstico guardado ya venció. Corre: python app/backend/pipeline.py')
 
     return {'celda': (i, j), 'altitud_m': altitud, 'modelo': str(f['modelo']),
             'horas': horas, 'mejores': mejores_ventanas(horas)}
@@ -94,7 +96,7 @@ def lookup(lat: float, lon: float, forecast_path=FORECAST, static_path=STATIC, a
 
 if __name__ == '__main__':
     if len(sys.argv) != 3:
-        sys.exit('Uso: python app/backend.py LAT LON   (ej. -9.28 -77.60)')
+        sys.exit('Uso: python app/backend/consulta.py LAT LON   (ej. -9.28 -77.60)')
     sys.stdout.reconfigure(encoding='utf-8')
     try:
         print(json.dumps(lookup(sys.argv[1], sys.argv[2]), ensure_ascii=False, indent=1))

@@ -10,8 +10,10 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'app'))
-import model
-import pipeline
+from backend import pipeline
+
+sys.path.insert(0, str(ROOT / 'models'))
+import predict as model
 
 SEEDS = (10, 11, 12)
 NECESARIOS = pipeline.archivos_modelo() + [ROOT / 'data' / 'test.npz'] + \
