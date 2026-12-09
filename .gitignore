@@ -3,6 +3,10 @@ data/*
 !data/README.md
 *.npz
 *.csv
+# excepciones: escaladores del modelo y pronóstico que lee la web
+!models/stats.npz
+!models/ridge.npz
+!app/forecast.npz
 
 # Caché del GFS y salidas del producto
 gfs_cache.npz
@@ -19,3 +23,9 @@ venv/
 .env
 app/bot/suscriptores.json
 kaggle.json
+
+# Editor (rutas de cada PC)
+.vscode/
+
+# Salidas del notebook de entrenamiento
+wayra_model/

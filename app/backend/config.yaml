@@ -1,0 +1,17 @@
+factor_boquilla: 0.7          # viento_kmh = sqrt(U^2+V^2) * 3.6 * 0.7
+viento_kmh:
+  verde: [6, 10]              # 6 <= v <= 10
+  ambar: [[3, 6], [10, 15]]   # 3 <= v < 6  o  10 < v <= 15
+  # rojo: v < 3 o v > 15
+temperatura_c:
+  verde: [8, 25]              # 8 <= T <= 25
+  # ambar: T < 8 o 25 < T < 30
+  rojo_desde: 30              # T >= 30
+humedad_pct:
+  verde_mayor_que: 60         # RH > 60
+  rojo_hasta: 50              # RH <= 50 ; ambar: 50 < RH <= 60
+lluvia_4h_mm:
+  # verde: 0 ; ambar: 0 < p < 0.5
+  rojo_desde: 0.5
+  cero_tolerancia: 0.05       # < esto cuenta como 0 (ruido de la interpolación)
+horas_permitidas_local: [6, 18]   # inicios de 06:00 a 17:00, hora Perú (UTC-5)
