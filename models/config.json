@@ -1,0 +1,49 @@
+{
+ "LAGS": [
+  4,
+  3,
+  2,
+  1,
+  0,
+  -1,
+  -2
+ ],
+ "SELECTED": [
+  {
+   "name": "unet96",
+   "arch": "unet",
+   "width": 96,
+   "epochs": 25,
+   "dropout": 0.1
+  },
+  {
+   "name": "res96_e40",
+   "arch": "res",
+   "width": 96,
+   "epochs": 40,
+   "dropout": 0.2
+  }
+ ],
+ "WR": 0.3,
+ "SEEDS": [
+  0,
+  1,
+  2
+ ],
+ "REG": {
+  "noise": 0.05,
+  "wd": 0.001,
+  "lr": 0.002,
+  "bs": 32
+ },
+ "RIDGE": {
+  "k": 80,
+  "lams": [
+   3000,
+   1000,
+   3000,
+   6000
+  ]
+ },
+ "VAL_SCORE_JUNIO": 0.47486865520477295
+}

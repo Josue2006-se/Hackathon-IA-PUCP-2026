@@ -27,12 +27,13 @@ Pruebas: `python -m unittest discover -s tests`
 
 ## Modelo
 
-El mismo de la submission de Kaggle (`train/submission_notebook.ipynb`): una CNN que corrige el GFS interpolado
-a 3 km usando el relieve, con ventana de 3 horas (t-2, t-1, t) y promedio de 3 semillas.
+El mismo de la submission de Kaggle: 0.3 × un ridge por píxel + 0.7 × el promedio de dos redes (una U-Net de ancho 96 y
+una ResNet dilatada de ancho 96), con 3 semillas cada una. Usan el GFS de t-4 a t+2 y el relieve.
+Score en validación (junio): 0.475.
 
-`models/` debe tener `model_s10.pt`, `model_s11.pt`, `model_s12.pt` y `scalers.npz`.
-Sin ninguno de ellos, el pipeline usa un **modelo de prueba** (interpolación y corrección por altura) y lo marca
-como `modelo = "prueba"`. Si faltan solo algunos o fallan al cargar, el pipeline se detiene con error.
+`models/predict.py` lo corre en CPU con `config.json`, `stats.npz`, `ridge.npz` y los `cnn_*.pt`.
+Sin ninguno de ellos, el pipeline usa un **modelo de prueba** y lo marca como `modelo = "prueba"`.
+Si faltan algunos o fallan al cargar, se detiene con error.
 
 ## Reglas del semáforo
 

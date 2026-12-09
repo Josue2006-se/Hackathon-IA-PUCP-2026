@@ -41,9 +41,11 @@ La escritura es atómica. Si Open-Meteo falla, se conserva el archivo anterior.
 
 ## Modelo
 
-`models/predict.py` expone `predict(W, times) -> (N, 70, 35, 4)`, con `W` de forma `(N, 3, 17, 13, 4)`
-(GFS en t-2, t-1, t). Usa `model_s10.pt`, `model_s11.pt`, `model_s12.pt` y `scalers.npz`, generados por
-`train/submission_notebook.ipynb`. Si no hay ninguno, el pipeline usa un modelo de prueba y marca
+`models/predict.py` expone `predict(X, times) -> (N, 70, 35, 4)`, con `X` `(N, 17, 13, 4)` = secuencia horaria del GFS.
+Para cada hora usa de t-4 a t+2. Mezcla un ridge por píxel (peso `WR`) con el promedio de las redes de `SELECTED`
+(`unet96` y `res96_e40`, semillas 0, 1 y 2). `config.json` define qué archivos se cargan: `ridge.npz`, `stats.npz` y
+`cnn_<nombre>_s<semilla>.pt`. Corre en CPU y necesita `data/static.npz`.
+Si no hay ninguno, el pipeline usa un modelo de prueba y marca
 `modelo = "prueba"`; si faltan algunos o fallan al cargar, se detiene con error.
 
 ## `lookup` para el bot

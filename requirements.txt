@@ -3,6 +3,7 @@ numpy==2.4.6
 torch==2.15.0
 requests==2.34.2
 PyYAML==6.0.4
+scipy==1.17.1
 
 # Solo para los notebooks de train/ y el ejemplo de la plantilla
 pandas==3.1.1

@@ -14,8 +14,8 @@ AHORA = datetime(2026, 12, 8, 11, tzinfo=timezone.utc)      # 06:00 en Perú
 STATIC = ROOT / 'data' / 'static.npz'
 
 
-def gfs_falso(precip_mm=0.0, n=82):
-    t = [(AHORA - timedelta(hours=3) + timedelta(hours=k)).strftime('%Y%m%d%H') for k in range(n)]
+def gfs_falso(precip_mm=0.0, n=85):
+    t = [(AHORA - timedelta(hours=6) + timedelta(hours=k)).strftime('%Y%m%d%H') for k in range(n)]
     X = np.empty((n, 17, 13, 4), np.float32)
     X[..., 0], X[..., 1], X[..., 2], X[..., 3] = 70, 293.15, 3, 0
     return X, np.array(t), np.full((n, 17, 13), precip_mm, np.float32)
@@ -75,21 +75,22 @@ class PuntaAPunta(unittest.TestCase):
         self.assertEqual(self.fc.read_bytes(), antes)
 
     def test_modelo_incompleto_o_roto_no_cae_a_prueba(self):
-        (self.dir / 'scalers.npz').write_bytes(b'x')
+        (self.dir / 'stats.npz').write_bytes(b'x')
         with self.assertRaises(FileNotFoundError):
             self.correr()
-        for s in (10, 11, 12):
-            (self.dir / f'model_s{s}.pt').write_bytes(b'x')
+        for p in pipeline.archivos_modelo(self.dir):
+            p.write_bytes(b'x')
         with self.assertRaises(Exception):
             self.correr()
         self.assertFalse(self.fc.exists())
 
 
 class Ventanas(unittest.TestCase):
-    def test_hora_faltante_repite_la_actual(self):
-        X = np.arange(3, dtype=np.float32).reshape(3, 1, 1, 1)
-        W = pipeline.ventanas(X, ['2026120800', '2026120802', '2026120803'], ['2026120803'])
-        self.assertEqual(W.ravel().tolist(), [2, 1, 2])      # t-2 = 01 falta -> actual; t-1 = 02
+    def test_horas_del_modelo(self):
+        m = pipeline.cargar_predict()
+        t = ['2026120800', '2026120802', '2026120803', '2026120804']
+        L = m.lag_index(t, [4, 3, 2, 1, 0, -1, -2])
+        self.assertEqual(L[2].tolist(), [0, 0, 1, 1, 2, 3, 3])   # t=03: falta 01 y 05, se usa la más cercana hacia t
 
     def test_mejores(self):
         def h(hora, estado, dia=8):

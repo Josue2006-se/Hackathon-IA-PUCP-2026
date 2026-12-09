@@ -32,10 +32,10 @@ from gfs_forecast import LATS, LONS, get_gfs_forecast  # noqa: E402
 STATIC = ROOT / 'data' / 'static.npz'
 MODELS = ROOT / 'models'
 FORECAST = ROOT / 'app' / 'forecast.npz'
-SEEDS = (10, 11, 12)
 
 HORAS = 72          # horas que se publican
 HORAS_LLUVIA = 4    # se suman t+1 .. t+4
+HORAS_ANTES = 6     # el modelo usa de t-4 a t+2; se piden 2 h de margen hacia atrás
 FMT = '%Y%m%d%H'
 
 
@@ -53,11 +53,11 @@ def cargar_static(path=STATIC):
 
 
 def cargar_predict():
-    """predict(W, times) de models/predict.py."""
+    """Módulo models/predict.py: predict(X, times) y archivos()."""
     spec = importlib.util.spec_from_file_location('wayra_predict', MODELS / 'predict.py')
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.predict
+    return mod
 
 
 def grilla(st):
@@ -92,15 +92,15 @@ def altura_gfs(st):
     return interpolar(grueso[None, ..., None], st)[0, ..., 0]
 
 
-def predict_prueba(W, times, st):
+def predict_prueba(X, st):
     """MODELO DE PRUEBA (no es el de Kaggle): GFS interpolado + gradiente térmico de 6.5 °C/km."""
-    Y = interpolar(np.asarray(W)[:, 2], st)
+    Y = interpolar(X, st)
     Y[..., 1] -= 0.0065 * (st['dem'] - altura_gfs(st))
     return Y
 
 
 def archivos_modelo(models_dir=MODELS):
-    return [Path(models_dir) / f'model_s{s}.pt' for s in SEEDS] + [Path(models_dir) / 'scalers.npz']
+    return cargar_predict().archivos(models_dir)
 
 
 def elegir_modelo(models_dir=MODELS):
@@ -111,17 +111,6 @@ def elegir_modelo(models_dir=MODELS):
     if len(faltan) == len(archivos_modelo(models_dir)):
         return 'prueba'
     raise FileNotFoundError(f'Modelo real incompleto en {models_dir}: faltan {", ".join(faltan)}')
-
-
-def ventanas(X, times, objetivo):
-    """(N,3,17,13,4) con t-2, t-1, t. Si falta una hora previa se repite la actual."""
-    pos = {str(t): i for i, t in enumerate(times)}
-    W = []
-    for t in objetivo:
-        i = pos[t]
-        dt = datetime.strptime(t, FMT)
-        W.append([X[pos.get((dt - timedelta(hours=lag)).strftime(FMT), i)] for lag in (2, 1, 0)])
-    return np.asarray(W, np.float32)
 
 
 def horas_objetivo(times, P, ahora):
@@ -165,23 +154,25 @@ def correr(salida=FORECAST, static_path=STATIC, models_dir=MODELS, descargar=Non
     modelo = elegir_modelo(models_dir)
 
     descargar = descargar or (lambda: get_gfs_forecast(
-        forecast_hours=HORAS + HORAS_LLUVIA + 2, past_hours=3, with_precip=True))
+        forecast_hours=HORAS + HORAS_LLUVIA + 2, past_hours=HORAS_ANTES, with_precip=True))
     X, times, P = descargar()
 
     objetivo, lluvia = horas_objetivo(times, P, ahora)
     if not objetivo:
         raise RuntimeError('El GFS descargado no cubre ninguna hora desde ahora.')
-    W = ventanas(X, times, objetivo)
+    pos = {str(t): i for i, t in enumerate(times)}
+    idx = [pos[t] for t in objetivo]
 
     if modelo == 'real':
         # a predict solo se le pasan rutas si no son las de siempre (pruebas)
         rutas = {}
         if Path(models_dir) != MODELS or Path(static_path) != STATIC:
             rutas = dict(models_dir=models_dir, static_path=static_path)
-        Y = cargar_predict()(W, np.array(objetivo), **rutas)
+        # el modelo recibe la secuencia horaria completa (para cada hora usa t-4 .. t+2)
+        Y = cargar_predict().predict(X, times, **rutas)[idx]
     else:
         print('AVISO: no hay pesos en models/. Se usa el MODELO DE PRUEBA.', file=sys.stderr)
-        Y = predict_prueba(W, objetivo, st)
+        Y = predict_prueba(X[idx], st)
     if Y.shape != (len(objetivo), 70, 35, 4) or not np.isfinite(Y).all():
         raise ValueError(f'Salida del modelo inválida: forma {Y.shape} o valores no finitos')
     Y[..., 0] = np.clip(Y[..., 0], 0, 100)
@@ -189,7 +180,7 @@ def correr(salida=FORECAST, static_path=STATIC, models_dir=MODELS, descargar=Non
     guardar(salida,
             times=np.array(objetivo, dtype='U10'),
             Y=Y.astype(np.float32),
-            gfs=interpolar(W[:, 2], st),
+            gfs=interpolar(X[idx], st),
             precip=np.clip(interpolar(lluvia[..., None], st)[..., 0], 0, None),
             modelo=np.array(modelo),
             generated_at=np.array(datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')))

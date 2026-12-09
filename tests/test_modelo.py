@@ -1,6 +1,6 @@
 """
-Prueba obligatoria del modelo real. Necesita los pesos en models/ y en data/:
-test.npz y pred_test_s10.npy, pred_test_s11.npy, pred_test_s12.npy.
+Prueba obligatoria: models/predict.py debe reproducir el submission.csv sobre test.npz.
+Necesita los pesos en models/, data/test.npz y el submission.csv de la misma corrida (raíz del repo).
 """
 import sys
 import unittest
@@ -12,30 +12,25 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'app'))
 from backend import pipeline
 
-sys.path.insert(0, str(ROOT / 'models'))
-import predict as model
-
-SEEDS = (10, 11, 12)
-NECESARIOS = pipeline.archivos_modelo() + [ROOT / 'data' / 'test.npz'] + \
-    [ROOT / 'data' / f'pred_test_s{s}.npy' for s in SEEDS]
+SUB = ROOT / 'submission.csv'
+TEST = ROOT / 'data' / 'test.npz'
 
 
-@unittest.skipUnless(all(p.exists() for p in NECESARIOS), 'faltan pesos o pred_test_sNN.npy')
+@unittest.skipUnless(SUB.exists() and TEST.exists() and all(p.exists() for p in pipeline.archivos_modelo()),
+                     'faltan pesos, data/test.npz o submission.csv')
 class ModeloReal(unittest.TestCase):
-    def test_cada_semilla_reproduce_el_notebook(self):
-        with np.load(ROOT / 'data' / 'test.npz') as te:
+    def test_reproduce_la_submission(self):
+        import pandas as pd
+        with np.load(TEST) as te:
             X, t = te['X'], te['times'].astype(str)
-        W = pipeline.ventanas(X, t, t)
-        no00 = np.array([k[-2:] != '00' for k in t])      # el .npy se guarda antes de la corrección 00 UTC
-        try:
-            for s in SEEDS:
-                model.SEEDS = (s,)
-                ref = np.load(ROOT / 'data' / f'pred_test_s{s}.npy')
-                dif = np.abs(model.predict(W, t)[no00] - ref[no00]).max(axis=(0, 1, 2))
-                print(f's{s} diferencia máxima RH,T,U,V:', dif)
-                self.assertTrue((dif < 0.05).all(), f'semilla {s}: {dif}')
-        finally:
-            model.SEEDS = SEEDS
+        P = pipeline.cargar_predict().predict(X, t)
+        sub = pd.read_csv(SUB)
+        partes = sub['id'].str.split('_', expand=True)
+        ti = partes[0].map({k: i for i, k in enumerate(t)}).values
+        pred = P[ti, partes[1].astype(int).values, partes[2].astype(int).values]
+        dif = np.abs(pred - sub[['RH', 'T', 'U', 'V']].values).max(0)
+        print('diferencia máxima RH,T,U,V:', dif.round(5), '| filas', len(sub))
+        self.assertTrue((dif < 0.002).all(), dif)      # el csv va redondeado a 3 decimales
 
 
 if __name__ == '__main__':
