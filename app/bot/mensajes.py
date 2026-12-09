@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import html
 import math
+import re
 import sys
 import unicodedata
 from datetime import datetime, timedelta, timezone
@@ -49,10 +50,15 @@ def _simple(s: str) -> str:
 
 
 def buscar_pueblo(texto: str) -> str | None:
-    """'carhuaz', 'MARCARA' o 'Marcará' -> nombre del pueblo; None si no es uno de la lista."""
+    """'carhuaz', 'MARCARA', 'Marcará' o 'Estoy en Mancos' -> nombre del pueblo; None si no hay ninguno."""
     t = _simple(texto)
     for nombre in UBICACIONES:
         if _simple(nombre) == t:
+            return nombre
+    # 'Estoy en Mancos', 'hola, soy de marcara!': el nombre como palabra dentro de la frase
+    palabras = set(re.findall(r"\w+", t))
+    for nombre in UBICACIONES:
+        if _simple(nombre) in palabras:
             return nombre
     return None
 
@@ -123,7 +129,8 @@ def respuesta(p: datos.Pronostico, lugar: str, lat: float, lon: float,
             lineas = ["<b>Tus mejores horas:</b>"]
             for v in mejores:
                 lineas.append(f"{EMOJI[v['estado']]} {textos.frase_ventana(v, hoy)}\n"
-                              f"      {v['horas']} horas seguidas · Delta T promedio {v['delta_t']:.1f} °C")
+                              f"      {v['horas']} {'hora' if v['horas'] == 1 else 'horas seguidas'}"
+                              f" · {textos.texto_delta_t(v)}")
             partes.append("\n".join(lineas))
 
     if p.es_ejemplo:

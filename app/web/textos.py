@@ -13,6 +13,8 @@ MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "
 
 def hora_12(h: int) -> tuple[int, str]:
     h = h % 24
+    if h == 12:
+        return 12, "m."                     # mediodía, como se escribe en Perú
     return (12 if h % 12 == 0 else h % 12), ("a. m." if h < 12 else "p. m.")
 
 
@@ -59,7 +61,9 @@ def ventanas(serie: pd.DataFrame, estado: str = reglas.VERDE) -> list[dict]:
             actual = None
     for v in out:
         v["horas"] = len(v["idx"])
-        v["delta_t"] = float(serie.iloc[v["idx"]].delta_t.mean())
+        dt = serie.iloc[v["idx"]].delta_t
+        v["delta_t"] = float(dt.mean())
+        v["delta_t_min"], v["delta_t_max"] = float(dt.min()), float(dt.max())
     return out
 
 
@@ -80,6 +84,27 @@ def frase_ventana(v: dict, hoy: date) -> str:
 def detalle_ventana(v: dict) -> str:
     accion = "Buena hora" if v["estado"] == reglas.VERDE else "Se puede, con cuidado"
     return f"{accion} · {v['horas']} {'hora' if v['horas'] == 1 else 'horas seguidas'}"
+
+
+def texto_delta_t(v: dict) -> str:
+    """'Delta T de 2.2 a 5.0 °C' (o 'Delta T 3.6 °C' si el tramo es de una hora)."""
+    a, b = v["delta_t_min"], v["delta_t_max"]
+    return f"Delta T {a:.1f} °C" if round(a, 1) == round(b, 1) else f"Delta T de {a:.1f} a {b:.1f} °C"
+
+
+def porcentajes_100(valores: list[float]) -> list[int]:
+    """Redondea porcentajes para que sumen 100 (método del mayor resto)."""
+    base = [int(v // 1) for v in valores]
+    falta = round(sum(valores)) - sum(base)
+    orden = sorted(range(len(valores)), key=lambda i: valores[i] - base[i], reverse=True)
+    for i in orden[:max(falta, 0)]:
+        base[i] += 1
+    return base
+
+
+def texto_porcentaje(real: float, redondeado: int) -> str:
+    """'<1 %' cuando hay algo pero el redondeo da 0, para que no diga 0 % con cuadros en el mapa."""
+    return "<1 %" if real > 0 and redondeado == 0 else f"{redondeado} %"
 
 
 def texto_generado(generado_utc: str) -> str:

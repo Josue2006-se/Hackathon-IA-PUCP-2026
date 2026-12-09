@@ -105,7 +105,8 @@ def motivo(dt, vb, estado, u=UMBRALES) -> str:
     else:
         txt = f"Humedad y temperatura en su punto (Delta T {dt:.1f} °C)."
     if vb > u["viento_fuerte_kmh"]:
-        txt += f" Además corre viento fuerte, {vb:.0f} km/h: el producto se puede ir a la chacra vecina."
+        enlace = "Pero" if u["dt_verde_min"] <= dt <= u["dt_verde_max"] else "Además"
+        txt += f" {enlace} corre viento fuerte, {vb:.0f} km/h: el producto se puede ir a la chacra vecina."
     elif vb < u["viento_calma_kmh"]:
         txt += " Casi no corre viento: fíjate que la nube de la fumigación no se quede flotando."
     return txt
