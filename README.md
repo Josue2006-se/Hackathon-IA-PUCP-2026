@@ -17,8 +17,9 @@ GFS (Open-Meteo) → app/backend/pipeline.py → models/predict.py → app/forec
 
 ## Instalar y correr
 
-Requiere Python 3.11 o superior y `data/static.npz`, que se baja de la pestaña *Data* de la competencia
-[hackathon-ia-pucp-2026](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026) (no se incluye en el repo).
+Requiere Python 3.11 o superior. `data/static.npz` (relieve y grilla, 10 KB) ya viene en el repo; el resto de la data
+de la competencia [hackathon-ia-pucp-2026](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026) solo hace falta
+para reentrenar (ver [data/README.md](data/README.md)).
 
 ```bash
 pip install -r requirements.txt           # 1. instalar (mejor dentro de un entorno virtual)
@@ -32,7 +33,7 @@ Detalle del backend en [app/backend/README.md](app/backend/README.md).
 Bot de Telegram: `pip install -r app/bot/requirements.txt`, poner el token en `app/bot/.env` y `python app/bot/bot.py`.
 Los pasos completos (crear el bot con @BotFather, token, Windows) están en [app/bot/README.md](app/bot/README.md).
 
-Pruebas: `python -m unittest discover -s tests`
+Pruebas: `python -m unittest discover -s tests` (backend) y `python -m pytest app/bot/tests app/web/tests` (bot y web).
 
 ## Modelo
 
@@ -74,7 +75,7 @@ app/web/      página en Streamlit
 app/backend/  pipeline.py  consulta.py  semaforo.py  config.yaml
 app/          forecast.npz  gfs_forecast.py
 models/       predict.py, pesos y escaladores
-data/         static.npz (no se sube)
+data/         static.npz (sí se sube; train.npz y test.npz no)
 train/        notebooks de entrenamiento
 tests/
 ```
