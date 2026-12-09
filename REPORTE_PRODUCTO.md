@@ -1,7 +1,7 @@
-# Reporte del producto · Wayra, ¿cuándo fumigar?
+# Reporte del producto · Los Castores · Wayra, ¿cuándo fumigar?
 
-**Equipo:** COMPLETAR: nombre del equipo
-**Integrantes:** COMPLETAR: Nombre 1, Nombre 2, Nombre 3, Nombre 4
+**Equipo:** Los Castores
+**Integrantes:** Josue Geraldo Ccahuantico López, Ronaldo Jhors Espinoza Ureta, Brayan Beker Armas Mollinedo, Miguel Angel Ruiz Tacas
 **Producto:** https://wayra-asquni.streamlit.app (web) y el bot de Telegram [@Wayra_ASQUNI_bot](https://t.me/Wayra_ASQUNI_bot), que corre en local (ver [app/bot/README.md](app/bot/README.md))
 **Video pitch:** COMPLETAR: link del video
 **Repositorio:** https://github.com/Josue2006-se/Hackathon-IA-PUCP-2026
@@ -32,7 +32,7 @@ junio. Todo está en [train/submission_notebook.ipynb](train/submission_notebook
 | Parámetros / tamaño de los pesos | Unos 4.2 M de parámetros por U-Net y 1.2 M por ResNet (estimado por el tamaño de los archivos en float32). Pesos en total: unos 89 MB en [models/](models/) (6 redes de 4.7 a 17 MB y `ridge.npz` de 27 MB) |
 | Score en el leaderboard público | 0.50355 |
 | Score en tu validación local | 0.4749 (junio, métrica oficial) |
-| Tiempo de inferencia (24 horas de pronóstico) y hardware | COMPLETAR: medir con `models/predict.py` en CPU (anotar procesador) |
+| Tiempo de inferencia (24 horas de pronóstico) y hardware | Unos 2.5 s para 24 horas y 8 s para las 72 horas que usa el producto, con `models/predict.py` en CPU (4 núcleos Intel Xeon de 2.1 GHz, sin GPU; medición de referencia, promedio de 3 corridas). Entrenamiento: unas 2 h en Kaggle con GPU T4 |
 
 ## 2. ¿Para quién es y qué problema le resuelve?
 
@@ -51,9 +51,6 @@ anticipación y concentrar el trabajo en las mejores tandas de horas que la app 
 
 Wayra le dice al agricultor, en su celular y en un vistazo, a qué hora de los próximos 3 días le conviene fumigar en su
 chacra, para que el producto quede en la planta y no se pierda por evaporación o deriva.
-
-COMPLETAR (opcional): si el equipo tiene una cifra con fuente (por ejemplo, cuánto producto se pierde al fumigar en
-malas condiciones, o el costo de una fumigada por hectárea en la zona), ponerla aquí para cuantificar el ahorro.
 
 ## 4. ¿Por qué tu producto es diferente a algo usual?
 
