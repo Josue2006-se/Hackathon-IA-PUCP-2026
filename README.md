@@ -7,7 +7,7 @@ Semáforo hora por hora para que un agricultor del Callejón de Huaylas sepa cu�
 - **Web:** https://wayra-asquni.streamlit.app
 - **Bot de Telegram:** [@Wayra_ASQUNI_bot](https://t.me/Wayra_ASQUNI_bot). Corre en local: solo responde mientras alguien
   del equipo lo tenga encendido (ver [app/bot/README.md](app/bot/README.md)).
-- **Video pitch:** COMPLETAR: link del video
+- **Video pitch:** https://youtu.be/9SaUye1IBZ4
 - **Integrantes:** Josue Geraldo Ccahuantico López, Ronaldo Jhors Espinoza Ureta, Brayan Beker Armas Mollinedo, Miguel Angel Ruiz Tacas
 - **Reporte del producto:** [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md)
 
