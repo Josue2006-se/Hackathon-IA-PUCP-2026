@@ -180,7 +180,9 @@ def altitud_msnm(metros: float) -> str:
     return f"{metros:,.0f}".replace(",", "\u202f") + "\u00a0m.s.n.m."
 
 
-def cabecera(lugar: str, altitud: float) -> str:
+def cabecera(lugar: str, altitud: float | None) -> str:
+    """Sin altitud (relieve aproximado, falta data/static.npz) no se muestra la línea de m.s.n.m."""
+    alt = "" if altitud is None else f'<span class="w-alt">{CERRO_MINI}{altitud_msnm(altitud)}</span>'
     return f"""
 <div class="w-cab">
   {logo(46)}
@@ -190,7 +192,7 @@ def cabecera(lugar: str, altitud: float) -> str:
   </div>
   <div class="w-donde">
     <span class="w-lugar">{escape(lugar)}</span>
-    <span class="w-alt">{CERRO_MINI}{altitud_msnm(altitud)}</span>
+    {alt}
   </div>
 </div>"""
 

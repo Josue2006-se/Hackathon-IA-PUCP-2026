@@ -7,6 +7,7 @@ data/*
 !models/stats.npz
 !models/ridge.npz
 !app/forecast.npz
+!data/static.npz
 
 # Caché del GFS y salidas del producto
 gfs_cache.npz

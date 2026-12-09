@@ -56,6 +56,12 @@ def test_buscar_pueblo_sin_tildes_ni_mayusculas():
     assert mensajes.buscar_pueblo("Lima") is None
 
 
+def test_buscar_pueblo_dentro_de_una_frase():
+    assert mensajes.buscar_pueblo("Estoy en Mancos") == "Mancos"
+    assert mensajes.buscar_pueblo("hola, soy de marcara!") == "Marcará"
+    assert mensajes.buscar_pueblo("Vivo en Lima") is None
+
+
 def test_ubicacion_cercana_y_fuera_del_valle():
     assert mensajes.pueblo_cercano(-9.28, -77.64)[0] == "Carhuaz"
     assert mensajes.nombre_ubicacion(*mensajes.UBICACIONES["Yungay"]) == "Yungay"

@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -68,13 +69,18 @@ with c_lugar:
 fila, col = p.celda(lat, lon)
 serie = p.serie(fila, col, "wayra")
 serie_gfs = p.serie(fila, col, "gfs")
-cab.markdown(estilo.cabecera(lugar, p.dem[fila, col]), unsafe_allow_html=True)
+cab.markdown(estilo.cabecera(lugar, p.dem[fila, col] if p.dem_es_real else None), unsafe_allow_html=True)
 if p.es_ejemplo:
     st.markdown(estilo.nota("Vista de ejemplo: el pronóstico de hoy aún no se ha cargado."),
                 unsafe_allow_html=True)
 
 # --- Día y hora: botones, sin deslizadores --------------------------------
-de_dia = np.flatnonzero((serie.semaforo != reglas.NOCHE).values)
+# Solo las horas que no han pasado (igual que el bot): el forecast.npz puede haber empezado antes
+vigente = (serie.hora_utc >= pd.Timestamp.now(tz="UTC").floor("h")).values
+de_dia = np.flatnonzero((serie.semaforo != reglas.NOCHE).values & vigente)
+if len(de_dia) == 0:                       # pronóstico viejo: se muestra lo que haya
+    vigente = np.ones(p.H, dtype=bool)
+    de_dia = np.flatnonzero((serie.semaforo != reglas.NOCHE).values)
 if len(de_dia) == 0:                       # no debería pasar con 72 h, pero por si acaso
     de_dia = np.arange(p.H)
 fechas = list(dict.fromkeys(loc[i].date() for i in de_dia))[:3]
@@ -107,7 +113,7 @@ with c1:
 
 with c2:
     st.markdown('<div class="w-titulo">Tus mejores horas</div>', unsafe_allow_html=True)
-    mejores = textos.mejores_ventanas(serie, 3)
+    mejores = textos.mejores_ventanas(serie[vigente], 3)
     if not mejores:
         st.markdown(estilo.ventana_html("Estos días conviene esperar.",
                                         "Wayra se actualiza cada 6 horas: vuelve a mirar mañana.",
@@ -146,7 +152,7 @@ def mapa(modelo: str, titulo: str, alto: int = 600) -> go.Figure:
     f.add_trace(go.Heatmap(
         z=codigos(est), x=p.lons, y=p.lats, colorscale=ESCALA, zmin=-0.5, zmax=3.5,
         opacity=0.6, showscale=False, customdata=extra,
-        hovertemplate=("%{customdata[4]:,.0f} m.s.n.m.<br>Delta T %{customdata[0]:.1f} °C · "
+        hovertemplate=(("%{customdata[4]:,.0f} m.s.n.m.<br>" if p.dem_es_real else "") + "Delta T %{customdata[0]:.1f} °C · "
                        "%{customdata[1]:.0f} °C · HR %{customdata[2]:.0f} %<br>"
                        "viento %{customdata[3]:.0f} km/h<extra></extra>")))
     f.add_trace(go.Scatter(
@@ -178,9 +184,13 @@ with tab_mapa:
             st.markdown(estilo.aviso("A esta hora es de noche en todo el valle. Elige una hora de la mañana "
                                      "o de la tarde."), unsafe_allow_html=True)
         else:
-            for e, txt in ((reglas.VERDE, "del valle tiene buena hora"), (reglas.AMARILLO, "puede, con cuidado"),
-                           (reglas.ROJO, "mejor no fumiga")):
-                st.markdown(estilo.cifra(f"{100 * (est == e).mean():.0f} %", txt, reglas.COLORES[e]),
+            orden = [reglas.VERDE, reglas.AMARILLO, reglas.ROJO]
+            reales = [100 * (est == e).mean() for e in orden]
+            enteros = textos.porcentajes_100(reales)
+            for e, real, ent, txt in zip(orden, reales, enteros, ("del valle: buena hora",
+                                                                  "del valle: con cuidado",
+                                                                  "del valle: mejor no fumigar")):
+                st.markdown(estilo.cifra(textos.texto_porcentaje(real, ent), txt, reglas.COLORES[e]),
                             unsafe_allow_html=True)
         st.caption("Toca el mapa para ver cada zona. El círculo marca tu chacra.")
 
