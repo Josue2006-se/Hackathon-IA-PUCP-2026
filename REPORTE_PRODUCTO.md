@@ -3,7 +3,7 @@
 **Equipo:** Los Castores
 **Integrantes:** Josue Geraldo Ccahuantico López, Ronaldo Jhors Espinoza Ureta, Brayan Beker Armas Mollinedo, Miguel Angel Ruiz Tacas
 **Producto:** https://wayra-asquni.streamlit.app (web) y el bot de Telegram [@Wayra_ASQUNI_bot](https://t.me/Wayra_ASQUNI_bot), que corre en local (ver [app/bot/README.md](app/bot/README.md))
-**Video pitch:** COMPLETAR: link del video
+**Video pitch:** https://youtu.be/9SaUye1IBZ4
 **Repositorio:** https://github.com/Josue2006-se/Hackathon-IA-PUCP-2026
 
 ---
