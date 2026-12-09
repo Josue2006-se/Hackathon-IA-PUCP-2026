@@ -1,12 +1,14 @@
 # Wayra · ¿Cuándo fumigar?
 
+Equipo **Los Castores**, Hackathon IA PUCP 2026.
+
 Semáforo hora por hora para que un agricultor del Callejón de Huaylas sepa cuándo fumigar en las próximas 72 h.
 
 - **Web:** https://wayra-asquni.streamlit.app
 - **Bot de Telegram:** [@Wayra_ASQUNI_bot](https://t.me/Wayra_ASQUNI_bot). Corre en local: solo responde mientras alguien
   del equipo lo tenga encendido (ver [app/bot/README.md](app/bot/README.md)).
 - **Video pitch:** COMPLETAR: link del video
-- **Integrantes:** COMPLETAR: Nombre 1, Nombre 2, Nombre 3, Nombre 4
+- **Integrantes:** Josue Geraldo Ccahuantico López, Ronaldo Jhors Espinoza Ureta, Brayan Beker Armas Mollinedo, Miguel Angel Ruiz Tacas
 - **Reporte del producto:** [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md)
 
 ```text
@@ -39,6 +41,7 @@ una ResNet dilatada de ancho 96), con 3 semillas cada una. Usan el GFS de t-4 a 
 Score en validación (junio): 0.4749. Score público en Kaggle: 0.50355.
 
 `models/predict.py` lo corre en CPU con `config.json`, `stats.npz`, `ridge.npz` y los `cnn_*.pt`.
+Pronosticar 24 horas tarda unos 2.5 s en CPU (4 núcleos Intel Xeon de 2.1 GHz, medición de referencia).
 Sin ninguno de ellos, el pipeline usa un **modelo de prueba** y lo marca como `modelo = "prueba"`.
 Si faltan algunos o fallan al cargar, se detiene con error.
 
@@ -56,7 +59,7 @@ El notebook es [train/submission_notebook.ipynb](train/submission_notebook.ipynb
 5. Baja `wayra_model/` y copia su contenido (`config.json`, `stats.npz`, `ridge.npz` y los seis `cnn_*.pt`) a `models/`.
 
 El notebook compara 5 candidatos con 3 semillas cada uno en la validación de junio, elige el ensamble y reentrena el
-elegido con todo febrero a junio. Tiempo aproximado en una GPU de Kaggle: COMPLETAR. Con `QUICK = True` en la primera
+elegido con todo febrero a junio. La corrida completa tarda unas 2 horas en Kaggle con una GPU T4. Con `QUICK = True` en la primera
 celda hace una prueba de pocos minutos (1 semilla, 1 época).
 
 ## Reglas del semáforo
