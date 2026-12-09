@@ -22,8 +22,8 @@ Se abre en `http://localhost:8501`. Hay que correrla desde la raíz para que Str
 
 Dos archivos opcionales cambian lo que se ve:
 
-- `data/static.npz`, de Kaggle (ver `data/README.md`): el mapa usa el relieve oficial. Sin él usa
-  uno aproximado.
+- `data/static.npz`, de Kaggle (ya está en el repo): el mapa usa el relieve oficial y muestra la altitud.
+  Sin él usa uno aproximado y oculta la altitud.
 - `app/forecast.npz`, que genera el backend: la web muestra el pronóstico del modelo. Sin él muestra
   datos de ejemplo y lo avisa arriba de la página.
 
