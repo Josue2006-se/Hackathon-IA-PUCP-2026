@@ -2,8 +2,12 @@
 
 Semáforo hora por hora para que un agricultor del Callejón de Huaylas sepa cuándo fumigar en las próximas 72 h.
 
-- **Video pitch:** [pendiente]
-- **Integrantes:** [pendiente]
+- **Web:** https://wayra-asquni.streamlit.app
+- **Bot de Telegram:** [@Wayra_ASQUNI_bot](https://t.me/Wayra_ASQUNI_bot). Corre en local: solo responde mientras alguien
+  del equipo lo tenga encendido (ver [app/bot/README.md](app/bot/README.md)).
+- **Video pitch:** COMPLETAR: link del video
+- **Integrantes:** COMPLETAR: Nombre 1, Nombre 2, Nombre 3, Nombre 4
+- **Reporte del producto:** [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md)
 
 ```text
 GFS (Open-Meteo) → app/backend/pipeline.py → models/predict.py → app/forecast.npz → web (app/web) y bot
@@ -23,17 +27,37 @@ python app/backend/consulta.py -9.53 -77.53   # 3. probar lookup (Huaraz)
 Web: `pip install -r app/web/requirements.txt` y `streamlit run app/web/streamlit_app.py`.
 Detalle del backend en [app/backend/README.md](app/backend/README.md).
 
+Bot de Telegram: `pip install -r app/bot/requirements.txt`, poner el token en `app/bot/.env` y `python app/bot/bot.py`.
+Los pasos completos (crear el bot con @BotFather, token, Windows) están en [app/bot/README.md](app/bot/README.md).
+
 Pruebas: `python -m unittest discover -s tests`
 
 ## Modelo
 
 El mismo de la submission de Kaggle: 0.3 × un ridge por píxel + 0.7 × el promedio de dos redes (una U-Net de ancho 96 y
 una ResNet dilatada de ancho 96), con 3 semillas cada una. Usan el GFS de t-4 a t+2 y el relieve.
-Score en validación (junio): 0.475.
+Score en validación (junio): 0.4749. Score público en Kaggle: 0.50355.
 
 `models/predict.py` lo corre en CPU con `config.json`, `stats.npz`, `ridge.npz` y los `cnn_*.pt`.
 Sin ninguno de ellos, el pipeline usa un **modelo de prueba** y lo marca como `modelo = "prueba"`.
 Si faltan algunos o fallan al cargar, se detiene con error.
+
+Los pesos (unos 89 MB) están en [models/](models/), así que no hay que bajarlos de otro lado.
+
+## Reproducir el entrenamiento
+
+El notebook es [train/submission_notebook.ipynb](train/submission_notebook.ipynb). Usa solo la data oficial.
+
+1. En Kaggle, crea un notebook nuevo con *File → Import Notebook* y sube `train/submission_notebook.ipynb`.
+2. En *Settings → Accelerator* elige una GPU (sin GPU tarda muchas horas).
+3. En *Add Input* adjunta la competencia `hackathon-ia-pucp-2026` (el notebook busca `train.npz`, `test.npz`,
+   `static.npz` y `sample_submission.csv` en `/kaggle/input`).
+4. *Run all*. Al terminar quedan `submission.csv` y la carpeta `wayra_model/` en el *Output*.
+5. Baja `wayra_model/` y copia su contenido (`config.json`, `stats.npz`, `ridge.npz` y los seis `cnn_*.pt`) a `models/`.
+
+El notebook compara 5 candidatos con 3 semillas cada uno en la validación de junio, elige el ensamble y reentrena el
+elegido con todo febrero a junio. Tiempo aproximado en una GPU de Kaggle: COMPLETAR. Con `QUICK = True` en la primera
+celda hace una prueba de pocos minutos (1 semilla, 1 época).
 
 ## Reglas del semáforo
 
